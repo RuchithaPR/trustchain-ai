@@ -43,10 +43,35 @@
 - PPT must follow the official 5-section format plus the AI checklist
 - Judging: technical 25, innovation 20, impact 20, UX 15, scalability 10, presentation 10
 
+
+
+## Day 2 (Dec 2)
+
+### Completed
+- Chose design B: the model predicts from stated data, and a separate evidence layer verifies the claims
+- Four fields checked: employment, savings_status, checking_status, existing_credits
+- Three SIMULATED sources: bank statement, employer record, credit bureau (src/evidence_sources.py)
+- Simulated evidence generator, 15% conflict rate, fixed seed (src/evidence_generator.py)
+- Provenance per record: evidence ID, source, simulated:// origin, timestamp, reliability (src/provenance.py)
+- Reliability scoring: credibility = 0.5 x prior trust + 0.5 x observed agreement (src/reliability.py)
+- Conflict detection: VERIFIED / PARTIAL / CONFLICTING verdict and severity per applicant (src/conflict_detection.py)
+- Integration with the Day 1 model: CONFLICTING cases go to MANUAL REVIEW (src/decision.py)
+- 7 scenario tests, all passing (tests/test_evidence.py)
+
+### Results
+- 4000 evidence records (1000 applicants x 4 fields), all SIMULATED
+- 593 conflicts (15%)
+- Verdicts across all applicants: VERIFIED 524, PARTIAL 369, CONFLICTING 107
+- Of 200 test applicants, 23 went to MANUAL REVIEW
+
+### Decisions
+- Evidence does not change the model's probability; it lowers confidence or routes to a human
+- The 15% conflict rate and the 50/50 reliability blend are our own assumptions, not real data
+
+### Honest limitations (say these in the README and deck)
+- All evidence is simulated, so it does not make the model more accurate
+- Conflicts are random and unrelated to who actually defaults, so this demonstrates the mechanism only
+- Every simulated source uses the same conflict rate, so observed agreement is similar across sources and the ranking mostly comes from our prior trust values
+
 ### Pending
-- Day 2: evidence sources, provenance, conflict detection
-- Day 3: SHAP explanations, confidence score, missing info,
-  decision threshold tuning
-- Day 4: audit trail, outcome feedback
-- Day 5: frontend, testing; add a short "how this scales" section
-- Day 6: README, demo video, deck, final submission
+- Day 3: SHAP explanations, confidence score, missing info, decision threshold tuning
