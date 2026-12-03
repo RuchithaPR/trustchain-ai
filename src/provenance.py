@@ -16,7 +16,8 @@ def add_provenance(ev):
         f"simulated://{s}/applicant/{a}"
         for s, a in zip(ev["source_id"], ev["applicant_id"])
     ]
-    ev["collected_at"] = collected_at
+    ev["lookup_status"] = ev["available"].map({True: "FOUND", False: "NO_RESULT"})
+    ev["collected_at"] = [collected_at if a else None for a in ev["available"]]
     ev["reliability"] = ev["source_id"].map(lambda s: SOURCES[s]["reliability"])
     return ev
 

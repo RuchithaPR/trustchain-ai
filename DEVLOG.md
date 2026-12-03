@@ -73,5 +73,44 @@
 - Conflicts are random and unrelated to who actually defaults, so this demonstrates the mechanism only
 - Every simulated source uses the same conflict rate, so observed agreement is similar across sources and the ranking mostly comes from our prior trust values
 
+## Day 3 (Dec 3)
+
+### Completed
+- Explainable AI: SHAP values summed back to the original fields, plus per-field
+  evidence status (VERIFIED / CONTRADICTED / NO RESULT) (src/explain.py)
+- Confidence estimation: evidence score = 0.2 x reliability + 0.5 x consistency
+  + 0.3 x completeness; final confidence = model certainty x evidence score
+  (src/confidence.py)
+- Missing information detection: lists missing and contradicted fields and the
+  action that would resolve each (src/missing_info.py)
+- Integration: decide_all() returns decision, confidence level, missing info and
+  explanation in one call (src/decision.py)
+- Evidence generator now simulates missing evidence (10% rate, our assumption)
+- New INSUFFICIENT verdict (fewer than 2 of 4 fields available) routes to MANUAL REVIEW
+- Bug found and fixed: reliability.py was scoring only one source, which made
+  consistency and reliability collapse to 0/1. The tests did not catch it
+  because they never read credibility.
+- 21 tests passing (10 evidence, 11 Day 3)
+
+### Results (200 test applicants)
+- Decisions: APPROVE 145, REJECT 35, MANUAL REVIEW 20
+- Confidence levels: HIGH 104 (accuracy 0.904), MEDIUM 57 (0.684), LOW 39 (0.615)
+- Full-dataset verdicts with missing evidence: VERIFIED 553, PARTIAL 361, CONFLICTING 84, INSUFFICIENT 2
+- Latency: prediction 12.4 ms, prediction + SHAP 48.4 ms per applicant (CPU only)
+
+### Decisions
+- Evidence still does not change the model's probability; it lowers confidence
+  or routes to a human
+- Weights (0.2 / 0.5 / 0.3), the 10% missing rate, MIN_AVAILABLE = 2 and the
+  HIGH/MEDIUM cut-offs (0.35 / 0.15) are our own assumptions. Cut-offs were
+  chosen by inspecting the test distribution, not tuned for accuracy.
+
+### Honest limitations
+- Evidence is simulated and conflicts are random, so the HIGH/LOW accuracy gap
+  comes mostly from model certainty, not from the evidence layer
+- Reliability barely varies between applicants (credibility is per source)
+- MEDIUM vs LOW accuracy (0.684 vs 0.615) is within noise at this sample size
+
 ### Pending
-- Day 3: SHAP explanations, confidence score, missing info, decision threshold tuning
+- Threshold tuning (33 of 60 bad applicants still wrongly approved); LOW-confidence routing to manual review
+- Streamlit app, README, demo video, PPT

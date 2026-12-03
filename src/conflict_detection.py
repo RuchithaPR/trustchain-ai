@@ -4,15 +4,21 @@ ALL EVIDENCE IS SIMULATED.
 """
 import pandas as pd
 
+MIN_AVAILABLE = 2  # our assumption: need at least 2 of 4 fields checked
+
 
 def detect_conflicts(ev):
     """Return one row per applicant: verdict, severity and conflicting fields."""
     rows = []
     for applicant_id, g in ev.groupby("applicant_id"):
-        conflicts = g[g["conflict"]]
+        avail = g[g["available"]]
+        conflicts = avail[avail["conflict"]]
         n = len(conflicts)
-        severity = conflicts["credibility"].sum() / g["credibility"].sum()
-        if n == 0:
+        total = avail["credibility"].sum()
+        severity = conflicts["credibility"].sum() / total if total > 0 else 0.0
+        if len(avail) < MIN_AVAILABLE:
+            verdict = "INSUFFICIENT"
+        elif n == 0:
             verdict = "VERIFIED"
         elif n == 1:
             verdict = "PARTIAL"
@@ -20,6 +26,7 @@ def detect_conflicts(ev):
             verdict = "CONFLICTING"
         rows.append({
             "applicant_id": applicant_id,
+            "n_available": len(avail),
             "n_conflicts": n,
             "severity": round(severity, 3),
             "verdict": verdict,

@@ -12,8 +12,8 @@ def score_sources(ev):
     """Return one row per source with its credibility score."""
     rows = []
     for source_id, info in SOURCES.items():
-        recs = ev[ev["source_id"] == source_id]
-        agreement = 1 - recs["conflict"].mean()
+        recs = ev[(ev["source_id"] == source_id) & ev["available"]]
+        agreement = 1 - recs["conflict"].mean() if len(recs) else info["reliability"]  # no data: fall back to prior
         credibility = PRIOR_WEIGHT * info["reliability"] + (1 - PRIOR_WEIGHT) * agreement
         rows.append({
             "source_id": source_id,
