@@ -1,3 +1,4 @@
+import pandas as pd
 import streamlit as st
 from ui.components import page_setup, decision_badge
 from ui.data import ensure_database, get_feedback_df, get_metrics, get_recent
@@ -15,25 +16,29 @@ c2.metric("Automated", m["automated"])
 c3.metric("Sent to manual review", m["manual_review"])
 c4.metric("Accuracy (automated)", f"{m['accuracy']:.0%}")
 
+st.write("")
 c5, c6, c7, c8 = st.columns(4)
 c5.metric("Correct", m["correct"])
 c6.metric("Incorrect", m["incorrect"])
 c7.metric("Bad loans approved", m["bad_loans_approved"])
 c8.metric("Good applicants rejected", m["good_applicants_rejected"])
 
-st.divider()
-
+st.write("")
 left, right = st.columns(2)
 with left:
     st.subheader("Decision summary")
-    st.bar_chart(df["final_decision"].value_counts())
+    counts = df["final_decision"].value_counts()
+    chart = pd.DataFrame({"Decision": counts.index, "Applicants": counts.values})
+    st.bar_chart(chart, x="Decision", y="Applicants", color="Decision",
+                 # alphabetical order: APPROVE, MANUAL REVIEW, REJECT
+                 )
 with right:
     st.subheader("Accuracy by confidence level")
-    st.bar_chart(by_level["accuracy"])
+    st.bar_chart(by_level["accuracy"], color="#8b7cff")
     st.caption("Automated decisions only. " +
                ", ".join(f"{lvl}: {int(r.n)} cases" for lvl, r in by_level.iterrows()))
 
-st.divider()
+st.write("")
 st.subheader("Recent activity")
 recent = get_recent(10)
 recent["final_decision"] = recent["final_decision"].apply(decision_badge)
@@ -42,7 +47,7 @@ st.dataframe(
     width="stretch", hide_index=True,
 )
 
-st.divider()
+st.write("")
 with st.expander("How TrustChain AI works"):
     st.markdown("""
 1. **Predict**: a Random Forest estimates each applicant's probability of default from the stated data.
