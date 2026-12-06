@@ -114,3 +114,31 @@
 ### Pending
 - Threshold tuning (33 of 60 bad applicants still wrongly approved); LOW-confidence routing to manual review
 - Streamlit app, README, demo video, PPT
+
+## Day 4 (Dec 6)
+
+### Completed
+- Audit trail: one record per decision with input, per-field evidence and sources,
+  confidence breakdown, SHAP factors, missing info, reasoning and final decision
+  (src/audit.py). The actual outcome is deliberately not stored in it.
+- Decision history: SQLite table with unique audit IDs and timestamps; retrieve,
+  filter and inspect functions (src/history.py)
+- Outcome feedback: separate outcomes table; each decision judged CORRECT,
+  INCORRECT or NOT_AUTOMATED (manual review) (src/feedback.py)
+- Performance evaluation from stored feedback only (src/performance.py)
+- End-to-end pipeline (src/pipeline.py) and 10 new tests (31 in total)
+
+### Results (200 test applicants, clean database)
+- Automated 180, manual review 20
+- Correct 144, incorrect 36, accuracy 0.80
+- Bad loans approved 27, good applicants rejected 9
+- Accuracy by confidence: HIGH 0.894 (94), MEDIUM 0.717 (53), LOW 0.667 (33)
+- On manual-review cases the model would have been wrong 7 of 20
+
+### Honest limitations
+- Outcomes are German Credit labels replayed as feedback, not real repayment data
+- Accuracy of 0.80 is on automated decisions only and is not comparable to Day 1's
+  0.785 on all 200; it is not evidence that the evidence layer improves accuracy
+- Only about half of bad applicants are caught; threshold tuning is still open
+- MEDIUM vs LOW and the manual-review figure (7 of 20) are small samples
+- trustchain.db is git-ignored; it is rebuilt by running src/pipeline.py
