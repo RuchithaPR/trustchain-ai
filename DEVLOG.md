@@ -142,3 +142,39 @@
 - Only about half of bad applicants are caught; threshold tuning is still open
 - MEDIUM vs LOW and the manual-review figure (7 of 20) are small samples
 - trustchain.db is git-ignored; it is rebuilt by running src/pipeline.py
+
+
+## Day 5 (Dec 6)
+
+### Completed
+- Frontend architecture: Streamlit multipage app (Dashboard.py, pages/, ui/) with a shared
+  data layer (ui/data.py) and reusable components (ui/components.py)
+- Dashboard: headline statistics, decision summary, accuracy by confidence level,
+  recent activity, "How TrustChain AI works" guide
+- Decision interface: request form (applicant picker with decision filter) showing
+  decision, probability of default, confidence, reasoning and applicant details
+- Evidence UI: source reliability scores, conflicts and gaps by field, per-applicant
+  evidence table with status, source credibility and evidence IDs
+- AI Analysis: SHAP factor chart, confidence breakdown (model certainty, reliability,
+  consistency, completeness), missing-information list with suggested actions
+- Audit Trail: filterable decision history, full audit record with JSON download,
+  outcome feedback (correct / incorrect / not automated)
+- Backend integration: pages call the existing src/ modules through ui/data.py
+  (a Python service layer, no REST API); Reset demo database button in the sidebar
+- Testing: 4 UI smoke tests (tests/test_day5.py) plus a manual checklist with
+  applicants 30, 128, 289 and 966; 35 automated tests in total
+- Refinement: home page renamed to Dashboard, sidebar heading, simulated-evidence
+  banner on every page, replaced deprecated use_container_width
+
+### Decisions
+- No separate backend (Day 1 decision): Streamlit calls Python modules directly
+- The UI shows decisions for the 200 stored test applicants; it does not score
+  brand-new applicants
+- Reset button rebuilds one clean batch, which avoids the doubled-counts problem from Day 4
+
+### Honest limitations
+- All evidence is simulated and outcomes are replayed German Credit labels (stated in a
+  banner on every page)
+- The UI replays stored decisions, so "Request decision" retrieves a decision rather
+  than computing a new one live
+- Threshold tuning is still
