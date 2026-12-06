@@ -23,7 +23,7 @@
 - Dataset: German Credit (UCI, via OpenML), 1000 rows
 - Fine-tuning: none, models trained from scratch
 - Training time: 0.37 s
-- Prediction latency: 11.9 ms per applicant (CPU only; re-measure with SHAP on Day 3)
+- Prediction latency: 11.9 ms per applicant (CPU only); re-measured with SHAP on Day 3
 - Hardware: 12-core Intel CPU, no GPU
 - Token usage: not applicable (no LLM used)
 
@@ -42,8 +42,6 @@
   Google Drive PPT/PDF (anyone with link can view), Registration ID, Project ID
 - PPT must follow the official 5-section format plus the AI checklist
 - Judging: technical 25, innovation 20, impact 20, UX 15, scalability 10, presentation 10
-
-
 
 ## Day 2 (Dec 2)
 
@@ -68,10 +66,11 @@
 - Evidence does not change the model's probability; it lowers confidence or routes to a human
 - The 15% conflict rate and the 50/50 reliability blend are our own assumptions, not real data
 
-### Honest limitations (say these in the README and deck)
+### Honest limitations
 - All evidence is simulated, so it does not make the model more accurate
 - Conflicts are random and unrelated to who actually defaults, so this demonstrates the mechanism only
-- Every simulated source uses the same conflict rate, so observed agreement is similar across sources and the ranking mostly comes from our prior trust values
+- Every simulated source uses the same conflict rate, so observed agreement is similar across
+  sources and the ranking mostly comes from our prior trust values
 
 ## Day 3 (Dec 3)
 
@@ -79,8 +78,7 @@
 - Explainable AI: SHAP values summed back to the original fields, plus per-field
   evidence status (VERIFIED / CONTRADICTED / NO RESULT) (src/explain.py)
 - Confidence estimation: evidence score = 0.2 x reliability + 0.5 x consistency
-  + 0.3 x completeness; final confidence = model certainty x evidence score
-  (src/confidence.py)
+  + 0.3 x completeness; final confidence = model certainty x evidence score (src/confidence.py)
 - Missing information detection: lists missing and contradicted fields and the
   action that would resolve each (src/missing_info.py)
 - Integration: decide_all() returns decision, confidence level, missing info and
@@ -99,8 +97,7 @@
 - Latency: prediction 12.4 ms, prediction + SHAP 48.4 ms per applicant (CPU only)
 
 ### Decisions
-- Evidence still does not change the model's probability; it lowers confidence
-  or routes to a human
+- Evidence still does not change the model's probability; it lowers confidence or routes to a human
 - Weights (0.2 / 0.5 / 0.3), the 10% missing rate, MIN_AVAILABLE = 2 and the
   HIGH/MEDIUM cut-offs (0.35 / 0.15) are our own assumptions. Cut-offs were
   chosen by inspecting the test distribution, not tuned for accuracy.
@@ -111,11 +108,7 @@
 - Reliability barely varies between applicants (credibility is per source)
 - MEDIUM vs LOW accuracy (0.684 vs 0.615) is within noise at this sample size
 
-### Pending
-- Threshold tuning (33 of 60 bad applicants still wrongly approved); LOW-confidence routing to manual review
-- Streamlit app, README, demo video, PPT
-
-## Day 4 (Dec 6)
+## Day 4 (Dec 4): Audit trail and outcome feedback
 
 ### Completed
 - Audit trail: one record per decision with input, per-field evidence and sources,
@@ -143,8 +136,7 @@
 - MEDIUM vs LOW and the manual-review figure (7 of 20) are small samples
 - trustchain.db is git-ignored; it is rebuilt by running src/pipeline.py
 
-
-## Day 5 (Dec 6)
+## Day 5 (Dec 5): Streamlit frontend
 
 ### Completed
 - Frontend architecture: Streamlit multipage app (Dashboard.py, pages/, ui/) with a shared
@@ -155,26 +147,43 @@
   decision, probability of default, confidence, reasoning and applicant details
 - Evidence UI: source reliability scores, conflicts and gaps by field, per-applicant
   evidence table with status, source credibility and evidence IDs
-- AI Analysis: SHAP factor chart, confidence breakdown (model certainty, reliability,
-  consistency, completeness), missing-information list with suggested actions
-- Audit Trail: filterable decision history, full audit record with JSON download,
-  outcome feedback (correct / incorrect / not automated)
+- AI Analysis: SHAP factor chart, confidence breakdown, missing-information list with suggested actions
+- Audit Trail: filterable decision history, full audit record with JSON download, outcome feedback
 - Backend integration: pages call the existing src/ modules through ui/data.py
   (a Python service layer, no REST API); Reset demo database button in the sidebar
-- Testing: 4 UI smoke tests (tests/test_day5.py) plus a manual checklist with
-  applicants 30, 128, 289 and 966; 35 automated tests in total
-- Refinement: home page renamed to Dashboard, sidebar heading, simulated-evidence
-  banner on every page, replaced deprecated use_container_width
+- Testing: 4 UI smoke tests (tests/test_day5.py) plus a manual checklist; 35 tests in total
+- Refinement: Dashboard rename, dark theme, gradient header, card-style metrics,
+  simulated-evidence banner on every page, replaced deprecated use_container_width
 
 ### Decisions
 - No separate backend (Day 1 decision): Streamlit calls Python modules directly
-- The UI shows decisions for the 200 stored test applicants; it does not score
-  brand-new applicants
+- The UI shows decisions for the 200 stored test applicants; it does not score new applicants
 - Reset button rebuilds one clean batch, which avoids the doubled-counts problem from Day 4
 
+## Day 6 (Dec 6): Final submission
+
+### Completed
+- Final testing: all suites run through run_all_tests.py; fresh-clone test (new venv,
+  pip install -r requirements.txt, tests and app) passed
+- README, architecture and workflow diagrams (Mermaid in README, PNGs in docs/)
+- Repo cleanup: removed unused src/engine.py; .gitignore covers venv, .venv, __pycache__, *.db
+- Read the official challenge (SNH-AI-05) and found two gaps; closed them:
+  - src/learning.py: learned accuracy per confidence level from outcome feedback,
+    and rule-based error attribution for wrong decisions
+  - Shown on the Decision page and in the Audit Trail "Learning and errors" tab
+- 5 new tests; 40 tests passing in total
+
+### Results
+- Learned accuracy HIGH 0.885, MEDIUM 0.709, LOW 0.657
+- 36 errors by likely cause: confident model error 16, evidence gap 9,
+  relied on contradicted evidence 7, near decision boundary 4
+
 ### Honest limitations
-- All evidence is simulated and outcomes are replayed German Credit labels (stated in a
-  banner on every page)
-- The UI replays stored decisions, so "Request decision" retrieves a decision rather
-  than computing a new one live
-- Threshold tuning is still
+- Learned accuracy is shown, but does not change routing or retrain the model
+- It is computed on the same 200 replayed outcomes, so it demonstrates the loop
+- Error causes are rule-based flags, not proof of causation
+- Evidence graph is not built as a graph
+- Threshold tuning is still open (27 bad loans approved)
+
+### Pending
+- PPT, demo video, submission form

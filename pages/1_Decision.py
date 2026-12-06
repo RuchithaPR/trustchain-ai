@@ -2,6 +2,7 @@ import pandas as pd
 import streamlit as st
 from ui.components import page_setup, decision_badge, level_badge
 from ui.data import ensure_database, get_applicant_list, get_record
+from src.learning import expected_accuracy
 
 page_setup("Decision", "Request a decision for an applicant and see the AI analysis")
 ensure_database()
@@ -37,6 +38,11 @@ d.metric("Confidence level", level_badge(conf["level"]))
 
 if rec["final_decision"] == "MANUAL REVIEW":
     st.warning(f"Sent to a human reviewer: evidence verdict is {rec['evidence_verdict']}.")
+else:
+    learned = expected_accuracy(conf["level"])
+    if learned is not None:
+        st.info(f"Learned from outcomes: past automated decisions at {conf['level']} confidence "
+                f"were correct {learned:.0%} of the time (simulated feedback).")
 
 st.subheader("Reasoning")
 st.write(rec["reasoning"])

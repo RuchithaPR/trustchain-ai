@@ -1,12 +1,15 @@
 import json
+import pandas as pd
 import streamlit as st
 from ui.components import page_setup, decision_badge
 from ui.data import ensure_database, get_history, get_outcome_rows, get_record, get_metrics
+from src.learning import get_calibration, error_report
 
-page_setup("Audit Trail", "Decision history, full audit records and outcome feedback")
+page_setup("Audit Trail", "Decision history, full audit records, outcome feedback and learning")
 ensure_database()
 
-tab1, tab2, tab3 = st.tabs(["Decision history", "Audit record", "Outcome feedback"])
+tab1, tab2, tab3, tab4 = st.tabs(
+    ["Decision history", "Audit record", "Outcome feedback", "Learning and errors"])
 
 with tab1:
     c1, c2 = st.columns(2)
@@ -68,3 +71,34 @@ with tab3:
     st.dataframe(
         out[["applicant_id", "final_decision", "p_bad", "confidence_level", "actual", "result"]],
         hide_index=True, width="stretch")
+
+with tab4:
+    st.subheader("Confidence learned from outcomes")
+    st.caption("After outcomes arrive, the system records how accurate each confidence level "
+               "really was. The learned accuracy is shown with every automated decision on the Decision page."
+               "(smoothed: correct + 1 over n + 2). Outcomes are simulated.")
+    cal = get_calibration()
+    if cal.empty:
+        st.info("No calibration yet. Run the pipeline.")
+    else:
+        view = cal.rename(columns={"level": "Confidence level", "n": "Decisions",
+                                   "correct": "Correct",
+                                   "expected_accuracy": "Learned accuracy",
+                                   "updated_at": "Updated"})
+        st.dataframe(view, hide_index=True, width="stretch")
+        st.bar_chart(view.set_index("Confidence level")["Learned accuracy"], color="#8b7cff")
+
+    st.subheader("Error attribution")
+    st.caption("Likely cause for each wrong automated decision, from the audit record. "
+               "These are rule-based flags, not proof of causation.")
+    rep = error_report()
+    if rep.empty:
+        st.success("No wrong decisions.")
+    else:
+        counts = rep["cause"].value_counts().rename_axis("Cause").reset_index(name="Wrong decisions")
+        st.dataframe(counts, hide_index=True, width="stretch")
+        st.bar_chart(counts.set_index("Cause")["Wrong decisions"], color="#8b7cff")
+        kind = st.selectbox("Show errors", ["All", "Bad loan approved", "Good applicant rejected"])
+        shown = rep if kind == "All" else rep[rep["error"] == kind]
+        st.dataframe(shown[["applicant_id", "error", "confidence_level", "cause", "detail"]],
+                     hide_index=True, width="stretch")

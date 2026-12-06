@@ -4,7 +4,8 @@ import re
 import subprocess
 import sys
 
-SUITES = ["tests.test_evidence", "tests.test_day3", "tests.test_day4", "tests.test_day5"]
+SUITES = ["tests.test_evidence", "tests.test_day3", "tests.test_day4",
+          "tests.test_day5", "tests.test_day6"]
 
 total = 0
 failed = []
