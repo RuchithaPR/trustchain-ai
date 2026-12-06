@@ -46,3 +46,82 @@ Evidence does **not** change the model's probability. It lowers confidence or ro
 - Accuracy of 0.80 covers automated decisions only and is not comparable to the 0.785 over all 200.
 - Only about half of bad applicants among automated decisions are caught (27 bad loans approved). Threshold tuning is future work.
 - MEDIUM vs LOW accuracy and the manual-review sample (20 cases) are too small to claim
+
+
+## Diagrams
+
+### System architecture
+
+```mermaid
+flowchart TB
+  subgraph UI["Streamlit UI"]
+    direction LR
+    P1["Dashboard"]
+    P2["Decision"]
+    P3["Evidence"]
+    P4["AI Analysis"]
+    P5["Audit Trail"]
+  end
+  SL["Service layer: ui/data.py"]
+  subgraph ENG["Decision engine: src/"]
+    direction TB
+    M["Random Forest model: probability of default"]
+    EV["Simulated evidence layer: generator, provenance, reliability, conflict detection"]
+    CF["Confidence: reliability, consistency, completeness"]
+    MI["Missing information detection"]
+    EX["Explanations: SHAP plus evidence reasoning"]
+    DE["Decision routing: APPROVE, REJECT, MANUAL REVIEW"]
+  end
+  subgraph STO["Audit and feedback"]
+    direction TB
+    AU["Audit trail: audit.py"]
+    HI[("SQLite history: trustchain.db")]
+    FB["Outcome feedback: feedback.py"]
+    PF["Performance evaluation: performance.py"]
+  end
+  DATA[("German Credit data and trained model")]
+  UI --> SL
+  SL --> ENG
+  SL --> STO
+  DATA --> M
+  M --> DE
+  EV --> CF
+  M --> CF
+  EV --> MI
+  EV --> DE
+  M --> EX
+  EV --> EX
+  DE --> AU
+  CF --> AU
+  MI --> AU
+  EX --> AU
+  AU --> HI
+  HI --> FB
+  FB --> PF
+```
+
+### Decision workflow for one applicant
+
+```mermaid
+flowchart LR
+  A["Applicant data (stated claims)"] --> B["Random Forest: probability of default"]
+  A --> C["Simulated sources check 4 fields"]
+  C --> D["Evidence verdict: VERIFIED, PARTIAL, CONFLICTING, INSUFFICIENT"]
+  B --> E["Model certainty"]
+  D --> F["Evidence score: reliability, consistency, completeness"]
+  E --> G["Final confidence: HIGH, MEDIUM, LOW"]
+  F --> G
+  D --> H{"Conflicting or insufficient?"}
+  H -- "yes" --> MR["MANUAL REVIEW"]
+  H -- "no" --> I{"Default probability 0.5 or more?"}
+  I -- "yes" --> RJ["REJECT"]
+  I -- "no" --> AP["APPROVE"]
+  MR --> R["Audit record: input, evidence, sources, confidence, reasoning, decision"]
+  RJ --> R
+  AP --> R
+  G --> R
+  R --> S[("Decision history in SQLite")]
+  S --> T["Actual outcome recorded later"]
+  T --> U["Compare with prediction: CORRECT, INCORRECT, NOT AUTOMATED"]
+  U --> V["Performance metrics"]
+```
